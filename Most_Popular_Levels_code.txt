@@ -1,0 +1,218 @@
+// This source code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © Za_Warudo
+//@version=4
+
+// Levels
+
+study(title="Most Popular Levels", shorttitle="LEVELS", overlay=true)
+
+
+
+//Switches
+
+dynamic_levels = input(title="Dynamic Levels", type=input.bool, defval=false)
+crossover_triangles = input(title="EMAs CROSSOVERS", type=input.bool, defval=false)
+static_levels = input(title="Static Levels", type=input.bool, defval=false)
+cpr_levels = input(title="CPR levels",type=input.bool,defval=false)
+
+
+  
+
+
+
+//EMAs
+
+ema5 = ema(hlc3, 5)
+ema10 = ema(hlc3, 10)
+ema20 = ema(hlc3, 20)
+ema30 = ema(hlc3, 30)
+ema50 = ema(hlc3, 50)
+ema100 = ema(hlc3,100)
+ema200 = ema(hlc3, 200)
+
+
+
+plot(dynamic_levels ? ema10 : na , title = "ema 10", color = color.red, linewidth = 1)
+plot(dynamic_levels ? ema20 : na , title = "ema 20", color = color.orange, linewidth = 1)
+plot(dynamic_levels ? ema30 : na , title = "ema 30", color = color.yellow, linewidth = 1)
+
+plot(dynamic_levels ? ema50 : na , title = "ema 50", color = color.lime, linewidth = 2)
+plot(dynamic_levels ? ema100 : na , title = "ema 100", color = color.aqua, linewidth = 2)
+plot(dynamic_levels ? ema200 : na , title = "ema 200", color = color.blue, linewidth = 2)
+
+
+//EMAs Cross Over
+
+plotshape(cross(ema5, ema20) and ema5[1] < ema20[1] and crossover_triangles ? true : na, style=shape.triangleup, text="20", textcolor=color.white, color=color.green,size=size.small, location=location.belowbar,transp=20)
+plotshape(cross(ema5, ema20) and ema5[1] > ema20[1] and crossover_triangles ? true : na, style=shape.triangledown, text="20",color=color.red, textcolor=color.white,size=size.small, location=location.abovebar,transp=20)
+
+plotshape(cross(ema20, ema50) and ema20[1] < ema50[1] and crossover_triangles ? true : na, style=shape.triangleup, text="50",textcolor=color.white,color=color.green,size=size.normal, location=location.belowbar,transp=25)
+plotshape(cross(ema20, ema50) and ema20[1] > ema50[1] and crossover_triangles ? true : na, style=shape.triangledown, text="50",textcolor=color.white,color=color.red,size=size.normal, location=location.abovebar,transp=25)
+
+plotshape(cross(ema50, ema200) and ema50[1] < ema200[1] and crossover_triangles ? true : na, style=shape.triangleup, text="200",textcolor=color.white,color=color.green,size=size.large, location=location.belowbar,transp=30)
+plotshape(cross(ema50, ema200) and ema50[1] > ema200[1] and crossover_triangles ? true : na, style=shape.triangledown, text="200",textcolor=color.white,color=color.red,size=size.large, location=location.abovebar,transp=30)
+
+
+
+
+
+
+
+//Fibonacci Pivots and CPR 
+
+ishours = (timeframe.period=='60' or timeframe.period=='240') ? true : false
+
+
+defaultTimeFrame = timeframe.isminutes ? "D" : 
+   timeframe.isintraday ? "W" : timeframe.isdaily ? "M" : timeframe.isweekly ? "3M" : "12M"
+inputTimeFrame = ishours ? "W" : "Default"
+chosenTimeFrame = inputTimeFrame == "Default" ? defaultTimeFrame : inputTimeFrame
+
+getSeries(e) =>
+    security(syminfo.tickerid, chosenTimeFrame, e, lookahead=barmerge.lookahead_on)
+
+H = getSeries(high[1])
+L = getSeries(low[1])
+C = getSeries(close[1])
+HH = getSeries(high[1])
+LL = getSeries(low[1])
+
+
+
+// Main Pivot with CPR
+P = (H + L + C) / 3
+BC = (H + L) / 2
+TC = (P - BC) + P
+
+
+
+// Resistence Levels
+fR10 = P + ((H-L)*2.000)
+fR9 = P + ((H-L)*1.618)
+fR8 = P + ((H-L)*1.414)
+fR7 = P + ((H-L)*1.272)
+fR6 = P + ((H-L)*1.000)
+fR5 = P + ((H-L)*0.786)
+fR4 = P + ((H-L)*0.618)
+fR3 = P + ((H-L)*0.500)
+fR2 = P + ((H-L)*0.382)
+fR1 = P + ((H-L)*0.236)
+
+// Support Levels
+
+fS1 = P - ((H-L)*0.236)
+fS2 = P - ((H-L)*0.382)
+fS3 = P - ((H-L)*0.500)
+fS4 = P - ((H-L)*0.618)
+fS5 = P - ((H-L)*0.786)
+fS6 = P - ((H-L)*1.000)
+fS7 = P - ((H-L)*1.272)
+fS8 = P - ((H-L)*1.414)
+fS9 = P - ((H-L)*1.618)
+fS10 = P - ((H-L)*2.000)
+
+
+// PLOT for Highs and Lows
+
+plot(static_levels ? HH : na, title="overall HIGH", color=color.yellow, style=plot.style_circles)
+plot(static_levels ? LL : na, title="overall LOW", color=color.yellow, style=plot.style_circles)
+
+
+
+
+// Plot for CPRs
+
+plot(cpr_levels ? TC : na, title="TC", color=(P==P[1]?color.white:na), style=plot.style_line,linewidth=2)
+plot(cpr_levels ? P : na, title="P", color=(P==P[1]?color.white:na), style=plot.style_line,linewidth=2)
+plot(cpr_levels ? BC : na, title="BC", color=(P==P[1]?color.white:na), style=plot.style_line,linewidth=2)
+
+
+
+//PLOT for Fibonacci Pivot
+
+plot(static_levels ? fR10 : na, title="R10", color=(fR10==fR10[1]?color.orange:na), style=plot.style_line)
+plot(static_levels ? fR9 : na, title="R9", color=(fR9==fR9[1]?color.orange:na), style=plot.style_line)
+plot(static_levels ? fR8 : na, title="R8", color=(fR8==fR8[1]?color.orange:na), style=plot.style_line)
+plot(static_levels ? fR7 : na, title="R7", color=(fR7==fR7[1]?color.red:na), style=plot.style_line)
+plot(static_levels ? fR6 : na, title="R6", color=(fR6==fR6[1]?color.orange:na), style=plot.style_line)
+plot(static_levels ? fR5 : na, title="R5", color=(fR5==fR5[1]?color.red:na), style=plot.style_line)
+plot(static_levels ? fR4 : na, title="R4", color=(fR4==fR4[1]?color.orange:na), style=plot.style_line)
+plot(static_levels ? fR3 : na, title="R3", color=(fR3==fR3[1]?color.red:na), style=plot.style_line)
+plot(static_levels ? fR2 : na, title="R2", color=(fR2==fR2[1]?color.orange:na), style=plot.style_line)
+plot(static_levels ? fR1 : na, title="R1", color=(fR1==fR1[1]?color.red:na), style=plot.style_line)
+
+
+plot(static_levels ? fS1 : na, title="S1", color=(fS1==fS1[1]?color.red:na), style=plot.style_line)
+plot(static_levels ? fS2 : na, title="S2", color=(fS2==fS2[1]?color.orange:na), style=plot.style_line)
+plot(static_levels ? fS3 : na, title="S3", color=(fS3==fS3[1]?color.red:na), style=plot.style_line)
+plot(static_levels ? fS4 : na, title="S4", color=(fS4==fS4[1]?color.orange:na), style=plot.style_line)
+plot(static_levels ? fS5 : na, title="S5", color=(fS5==fS5[1]?color.red:na), style=plot.style_line)
+plot(static_levels ? fS6 : na, title="S6", color=(fS6==fS6[1]?color.orange:na), style=plot.style_line)
+plot(static_levels ? fS7 : na, title="S7", color=(fS7==fS7[1]?color.red:na), style=plot.style_line)
+plot(static_levels ? fS8 : na, title="S8", color=(fS8==fS8[1]?color.orange:na), style=plot.style_line)
+plot(static_levels ? fS9 : na, title="S9", color=(fS9==fS9[1]?color.orange:na), style=plot.style_line)
+plot(static_levels ? fS10 : na, title="S10", color=(fS10==fS10[1]?color.orange:na), style=plot.style_line)
+
+
+
+
+
+
+
+
+//anchored VWAP
+
+
+
+//shorter time frame
+ishours2 = (timeframe.period=='60' or timeframe.period=='120' or timeframe.period=='180' or timeframe.period=='240') ? true : false
+defaultTimeFrame2 = timeframe.isminutes ? "D" : 
+   timeframe.isintraday ? "W" : timeframe.isdaily ? "M" : timeframe.isweekly ? "3M" : "9M"
+inputTimeFrame2 = ishours2 ? "W" : "Default"
+chosenTimeFrame2 = inputTimeFrame2 == "Default" ? defaultTimeFrame2 : inputTimeFrame2
+
+//longer time frame
+ishours3 = (timeframe.period=='60' or timeframe.period=='120' or timeframe.period=='180' or timeframe.period=='240') ? true : false
+defaultTimeFrame3 = timeframe.isminutes ? "W" : 
+   timeframe.isintraday ? "M" : timeframe.isdaily ? "3M" : timeframe.isweekly ? "6M" : "12M"
+inputTimeFrame3 = ishours3 ? "M" : "Default"
+chosenTimeFrame3 = inputTimeFrame3 == "Default" ? defaultTimeFrame3 : inputTimeFrame3
+
+
+
+
+f_vwap(anc,per,iyear,imon,iday,ihour,imin)=>
+    imp = timestamp(iyear,imon,iday,ihour,imin) == time
+    start = anc?security(syminfo.tickerid,per,time,barmerge.gaps_off, barmerge.lookahead_on):security(syminfo.tickerid,timeframe.period,time,barmerge.gaps_off, barmerge.lookahead_on)
+    newSession = anc?iff(change(start), 1, 0):iff(change(start) and imp, 1, 0)
+    vwapsum = hlc3*volume
+    vwapsum := barstate.isnew?newSession?vwapsum:vwapsum+vwapsum[1]:vwapsum[1]
+    volumesum = volume
+    volumesum := barstate.isnew?newSession?volumesum:volumesum+volumesum[1]:volumesum[1]
+    myvwap = vwapsum/volumesum
+    [myvwap]
+
+ancs = dynamic_levels 
+ancl = dynamic_levels 
+
+sYear = 2019 
+sMonth = 1 
+sDay = 1 
+sHour = 9 
+sMinute = 15 
+
+lYear = 2019 
+lMonth = 1 
+lDay = 1 
+lHour = 9 
+lMinute = 15 
+
+
+sper = chosenTimeFrame2 
+lper = chosenTimeFrame3 
+
+[svwap] = f_vwap(ancs,sper,sYear,sMonth,sDay,sHour,sMinute)
+[lvwap] = f_vwap(ancl,lper,lYear,lMonth,lDay,lHour,lMinute)
+
+plot(svwap, title="SVWAP", color=dynamic_levels?color.white:na,linewidth=2,style=plot.style_stepline,transp=10)
+plot(lvwap, title="LVWAP", color=dynamic_levels?color.white:na,linewidth=1,style=plot.style_stepline,transp=5)
